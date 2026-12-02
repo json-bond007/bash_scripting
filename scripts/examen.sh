@@ -1,39 +1,42 @@
 #!/usr/bin/env bash
-# Script del examen de ASO bash shell scripting
+# Script for ASO exam in pure bash
 shopt -s globstar
 shopt -s extglob
+shopt -s dotglob
+shopt -s nullglob
 basename() {
 	local files
 	files=${1%"${1##*[!/]}"}
 	files=${files##*/}
 	files=${files%"${2/"$files"/}"}
-	printf -v mybasename '%s\n' "${files:-/}"
+	printf -v mybasename '%s' "${files:-/}"
 }
 dirname() {
 	local files=${1:-.}
 	[[ $files != *[!/]* ]] && {
-		printf '/\n'
+		printf -v mypath '/'
 		return
 	}
 	files=${files%%"${files##*[!/]}"}
 	[[ $files != */* ]] && {
-		printf '.\n'
+		printf -v mypath '.'
 		return
 	}
 	files=${files%/*}
 	files=${files%%"${files##*[!/]}"}
-	printf -v mypath '%s\n' "${files:-/}"
+	printf -v mypath '%s' "${files:-/}"
 }
 
 rename-file() {
 	local myfiles="$1"
 	basename "$myfiles"
 	dirname "$myfiles"
-	if [[ -f "myfiles" ]] && [[ -w "mypath" ]]; then
-		mtime="$(stat -c '%y' $myfiles)"
+	: "${mypath:-"$PWD"}"
+	if [[ -f "$myfiles" && -w "$mypath" ]]; then
+		mtime="$(stat -c '%y' "$myfiles")"
 		mtime="${mtime%%.*}"
-		newname="mypath{mtime}_${mybasename}"
-		echo "$myfiles""${newname}" && {
+		[[ "." == "$mypath" ]] && newname="${mtime}_${mybasename}" || newname="$mypath${mtime}_${mybasename}"
+		echo "$myfiles" "${newname}" && {
 			return 0 && printf '%s\n' "File Renamed: ${myfiles} -> ${newname}"
 		}
 	else
@@ -42,15 +45,19 @@ rename-file() {
 }
 
 main() {
-	if ((${#files} > 1)); then
-		for ((i = 0; ${#files[@]} >= i; i++)); do
+	local -a files dir_files
+	files=("$@")
+	# if less than one then straigh up rename
+	# else rename
+	if ((${#files[@]} > 1)); then
+		for ((i = 0; ${#files[@]} > i; i++)); do
 			if [[ -f "${files[$i]}" ]]; then
-				rename-file "${files}"
+				rename-file "${files[$i]}"
 			elif [[ -d "${files[$i]}" ]] && [[ -w "${files[$i]}" ]]; then
 				# Second for loop to itinerate over the files inside the dir
-				dir_files=("${files[$i]}/*")
-				for ((j = 0; ${#dir_files[@]} >= j; j++)); do
-					if [[ -f ${dir_files[$j]} ]]; then
+				dir_files=("${files[$i]}"/*)
+				for ((j = 0; ${#dir_files[@]} > j; j++)); do
+					if [[ -f "${dir_files[$j]}" ]]; then
 						rename-file "${dir_files[@]}"
 					else
 						continue
@@ -61,6 +68,12 @@ main() {
 			fi
 		done
 	else
-		rename-file "${files[@]}"
+		rename-file "${files[0]}"
 	fi
 }
+
+main "$@"
+shopt -u globstar
+shopt -u extglob
+shopt -u dotglob
+shopt -u nullglob
