@@ -52,7 +52,7 @@ main() {
 	# else rename
 	if ((${#files[@]} > 1)); then
 		for ((i = 0; ${#files[@]} > i; i++)); do
-			if [[ -f "${files[$i]}" && "${files[$i]}" != @([0-9][0-9][0-9][0-9])-@([1-9]|1[0-2])-@(0[1-9]|[12][0-9]|3[01])-@(?([1-2])[0-9]):@([0-5][0-9]):@([0-5][0-9]) ]]; then
+			if [[ -f "${files[$i]}" && "${files[$i]}" != @([0-9][0-9][0-9][0-9])-@([1-9]|1[0-2])-@(0[1-9]|[12][0-9]|3[01])-@(?([1-2])[0-9]):@([0-5][0-9]):@([0-5][0-9])*([a-zA-Z]).+([a-zA-Z]) ]]; then
 				rename-file "${files[$i]}"
 			elif [[ -d "${files[$i]}" ]] && [[ -w "${files[$i]}" ]]; then
 				# Second for loop to itinerate over the files inside the dir
