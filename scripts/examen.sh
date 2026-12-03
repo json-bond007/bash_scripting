@@ -4,6 +4,7 @@ shopt -s globstar
 shopt -s extglob
 shopt -s dotglob
 shopt -s nullglob
+enable finfo
 basename() {
 	local files
 	files=${1%"${1##*[!/]}"}
@@ -33,10 +34,9 @@ rename-file() {
 	dirname "$myfiles"
 	: "${mypath:-"$PWD"}"
 	if [[ -f "$myfiles" && -w "$mypath" ]]; then
-		# Only spec of non pure bash
-		mtime="$(stat -c '%y' "$myfiles")"
-		mtime="${mtime%%.*}"
-		[[ "." == "$mypath" ]] && newname="${mtime}_${mybasename}" || newname="$mypath${mtime}_${mybasename}"
+		mtime="$(finfo -m "$myfiles")"
+		printf -v mtime_new '%(%Y-%m-%d_%H:%M:%S)T' "$mtime"
+		[[ "." == "$mypath" ]] && newname="${mtime_new}_${mybasename}" || newname="$mypath${mtime_new}_${mybasename}"
 		echo "$myfiles" "${newname}" && {
 			return 0 && printf '%s\n' "File Renamed: ${myfiles} -> ${newname}"
 		}
@@ -52,7 +52,7 @@ main() {
 	# else rename
 	if ((${#files[@]} > 1)); then
 		for ((i = 0; ${#files[@]} > i; i++)); do
-			if [[ -f "${files[$i]}" && "${files[$i]}" != ([0-9][0-9][0-9][0-9])-@([1-9]|1[0-2])-@(0[1-9]|[12][0-9]|3[01])-@(?([1-2])[0-9]):@([0-5][0-9]):@([0-5][0-9]) ]]; then
+			if [[ -f "${files[$i]}" && "${files[$i]}" != @([0-9][0-9][0-9][0-9])-@([1-9]|1[0-2])-@(0[1-9]|[12][0-9]|3[01])-@(?([1-2])[0-9]):@([0-5][0-9]):@([0-5][0-9]) ]]; then
 				rename-file "${files[$i]}"
 			elif [[ -d "${files[$i]}" ]] && [[ -w "${files[$i]}" ]]; then
 				# Second for loop to itinerate over the files inside the dir
