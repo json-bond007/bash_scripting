@@ -55,7 +55,6 @@ y_offset=$(((lines - xmas_tree_height) / 2)) # blank lines before first row
 # }
 # trap redraw WINCH
 i=0
-echo "e"
 while true; do
 	#redraw
 	xmas_tree=$old_xmas_tree
